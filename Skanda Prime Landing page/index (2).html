@@ -12,10 +12,6 @@
       html, body { 
         margin: 0; 
         padding: 0; 
-        overflow-x: hidden; 
-      } 
-      body { 
-        overscroll-behavior-y: none; 
       } 
       main > :first-child { 
         margin-top: 0 !important; 
@@ -24,8 +20,11 @@
         margin-bottom: 0 !important; 
       } 
     } 
-    ::-webkit-scrollbar { 
-      display: none; 
+    #mobile-nav {
+      max-height: calc(100vh - 5rem - 1px);
+      max-height: calc(100dvh - 5rem - 1px);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
     }
     .fade-in-section {
       opacity: 0;
@@ -119,7 +118,7 @@
     };
   </script>
 </head>
-<body class="bg-surface font-body-md text-on-surface antialiased overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container">
+<body class="bg-surface font-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
 <!-- HEADER -->
 <header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-md border-b border-surface-variant/80 transition-shadow duration-200">
 <div class="h-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
@@ -170,7 +169,7 @@
 <a class="mobile-nav-link px-4 py-2.5 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface" href="#contact">Contact</a>
 </nav>
 <div class="pt-4 mt-3 border-t border-surface-variant flex flex-col gap-3">
-<a class="w-full flex items-center justify-center bg-primary-container text-on-primary-container font-label-md text-sm font-bold py-3 rounded-lg hover:bg-amber-500 transition-colors text-center" href="#contact">
+<a class="mobile-nav-link w-full flex items-center justify-center bg-primary-container text-on-primary-container font-label-md text-sm font-bold py-3 rounded-lg hover:bg-amber-500 transition-colors text-center" href="#contact">
           Get a Free Consultation
         </a>
 </div>
