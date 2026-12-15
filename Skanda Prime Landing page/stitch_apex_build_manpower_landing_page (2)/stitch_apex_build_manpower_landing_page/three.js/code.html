@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+<!-- STITCH_THREEJS_START:ANIMATION_10 class="fixed inset-0 w-full h-full bg-transparent" -->
+<div class="fixed inset-0 w-full h-full bg-transparent" style="display:block;">
+<script src="https://ajax.googleapis.com/ajax/libs/threejs/r125/three.min.js"></script>
+<div id="threejs-container-ANIMATION_10" style="width:100%;height:100%"></div>
+<script>
+(function() {
+  const container = document.getElementById('threejs-container-ANIMATION_10');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  /**
+ * Skanda Group - Project Inquiry backend (Google Apps Script)
+ *
+ * Setup: open the Google Sheet > Extensions > Apps Script, paste this file,
+ * then Deploy > New deployment > Web app
+ *   Execute as: Me
+ *   Who has access: Anyone
+ * Copy the Web app URL into SCRIPT_URL in index.html.
+ */
+const SHEET_NAME = "Project Inquiries";
+// Email notification to the site owner. Off by default.
+// Set SEND_NOTIFICATION_EMAIL to true and check NOTIFY_EMAIL to enable it.
+const SEND_NOTIFICATION_EMAIL = false;
+const NOTIFY_EMAIL = "skandaelitedubai7@gmail.com";
+const HEADERS = [
+  "Timestamp",
+  "Full Name",
+  "Company Name",
+  "Phone Number",
+  "Email Address",
+  "Service Required",
+  "Project Location",
+  "Estimated Workforce Required",
+  "Project Details"
+];
+const FIELD_KEYS = HEADERS.slice(1);
+const REQUIRED_KEYS = ["Full Name", "Phone Number", "Email Address", "Service Required", "Project Location"];
+const MAX_LENGTH = 1000;
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+    const data = parseInput_(e);
+    const missing = REQUIRED_KEYS.filter(key => !data[key]);
+    if (missing.length) {
+      return jsonOut_({ success: false, error: "Missing required fields: " + missing.join(", ") });
+    }
+    const sheet = getOrCreateSheet_();
+    const row = [new Date()].concat(FIELD_KEYS.map(key => sanitize_(data[key])));
+    sheet.appendRow(row);
+    sheet.getRange(sheet.getLastRow(), 1).setNumberFormat("yyyy-mm-dd hh:mm:ss");
+    if (SEND_NOTIFICATION_EMAIL) {
+      sendNotification_(data);
+    }
+    return jsonOut_({ success: true });
+  } catch (err) {
+    return jsonOut_({ success: false, error: String((err && err.message) || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+// Health check: open the Web app URL in a browser to confirm it is live.
+function doGet() {
+  return jsonOut_({ success: true, status: "Project inquiry endpoint is live" });
+}
+/**
+ * Reads form-encoded or JSON input. Accepts either the spaced names
+ * ("Full Name") or underscored names ("Full_Name") and trims/limits each value.
+ */
+function parseInput_(e) {
+  let src = {};
+  if (e && e.postData && e.postData.type === "application/json" && e.postData.contents) {
+    try { src = JSON.parse(e.postData.contents) || {}; } catch (ignore) { src = {}; }
+  } else if (e && e.parameter) {
+    src = e.parameter;
+  }
+  const out = {};
+  FIELD_KEYS.forEach(key => {
+    const alt = key.replace(/ /g, "_");
+    let value = src[key] !== undefined ? src[key] : src[alt];
+    out[key] = value == null ? "" : String(value).trim().slice(0, MAX_LENGTH);
+  });
+  return out;
+}
+function getOrCreateSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error("No active spreadsheet. Create this script from Extensions > Apps Script inside your Google Sheet.");
+  }
+  const sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+// Prevents spreadsheet formula injection (values starting with = + - @)
+function sanitize_(value) {
+  const s = String(value == null ? "" : value);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+function sendNotification_(data) {
+  const lines = FIELD_KEYS.map(key => key + ": " + (data[key] || "-"));
+  MailApp.sendEmail({
+    to: NOTIFY_EMAIL,
+    subject: "New project inquiry from " + data["Full Name"],
+    body: "You have received a new project inquiry.\n\n" + lines.join("\n"),
+    replyTo: data["Email Address"]
+  });
+}
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+})();
+</script>
+</div>
+<!-- STITCH_THREEJS_END:ANIMATION_10 -->
+</body>
+</html>
