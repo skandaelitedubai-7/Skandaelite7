@@ -1,0 +1,3 @@
+[build]
+  command = 'mkdir -p dist && cp "Skanda Prime Landing page/index (2).html" dist/index.html'
+  publish = "dist"
